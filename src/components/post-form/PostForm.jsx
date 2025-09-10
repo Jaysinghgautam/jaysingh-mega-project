@@ -1,5 +1,4 @@
- // src/components/forms/PostForm.jsx
-import React, { useCallback, useState } from "react";
+ import React, { useCallback, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button, Input, Select } from "..";
 import appwriteService from "../../appwrite/config";
@@ -7,28 +6,25 @@ import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 
 export default function PostForm({ post }) {
-  const { register, handleSubmit, watch, setValue } = useForm({
-    defaultValues: {
-      title: post?.title || "",
-      slug: post?.$id || "",
-      content: post?.content || "",
-      status: post?.status || "active",
-    },
-  });
+  const { register, handleSubmit, watch, setValue, control, getValues } =
+    useForm({
+      defaultValues: {
+        title: post?.title || "",
+        slug: post?.$id || "",
+        content: post?.content || "",
+        status: post?.status || "active",
+      },
+    });
 
   const navigate = useNavigate();
   const userData = useSelector((state) => state.auth.userData);
 
+  // For creative textarea features
   const [charCount, setCharCount] = useState(post?.content?.length || 0);
 
   const submit = async (data) => {
-    if (!userData || !userData.$id) {
-      alert("⚠️ You must be logged in to create a post");
-      return;
-    }
-
     if (post) {
-      const file = data.image?.[0]
+      const file = data.image[0]
         ? await appwriteService.uploadFile(data.image[0])
         : null;
 
@@ -38,25 +34,27 @@ export default function PostForm({ post }) {
 
       const dbPost = await appwriteService.updatePost(post.$id, {
         ...data,
-        featuredImage: file ? file.$id : post.featuredImage,
+        featuredImage: file ? file.$id : undefined,
       });
 
-      if (dbPost) navigate(`/post/${dbPost.$id}`);
+      if (dbPost) {
+        navigate(`/post/${dbPost.$id}`);
+      }
     } else {
-      const file = data.image?.[0]
-        ? await appwriteService.uploadFile(data.image[0])
-        : null;
+      const file = await appwriteService.uploadFile(data.image[0]);
 
       if (file) {
-        data.featuredImage = file.$id;
+        const fileId = file.$id;
+        data.featuredImage = fileId;
+        const dbPost = await appwriteService.createPost({
+          ...data,
+          userId: userData.$id,
+        });
+
+        if (dbPost) {
+          navigate(`/post/${dbPost.$id}`);
+        }
       }
-
-      const dbPost = await appwriteService.createPost({
-        ...data,
-        userId: userData.$id, // ✅ fixed
-      });
-
-      if (dbPost) navigate(`/post/${dbPost.$id}`);
     }
   };
 
@@ -77,6 +75,7 @@ export default function PostForm({ post }) {
         setValue("slug", slugTransform(value.title), { shouldValidate: true });
       }
     });
+
     return () => subscription.unsubscribe();
   }, [watch, slugTransform, setValue]);
 
@@ -100,6 +99,8 @@ export default function PostForm({ post }) {
             });
           }}
         />
+
+        {/* ✅ Creative Textarea with counter */}
         <label className="block mb-2 font-medium">Content :</label>
         <textarea
           placeholder="Write your story here..."
