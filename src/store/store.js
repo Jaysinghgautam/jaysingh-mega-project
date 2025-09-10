@@ -1,13 +1,27 @@
-import {configureStore} from '@reduxjs/toolkit';
-import authSlice from './authSlice';
+// import {configureStore} from '@reduxjs/toolkit';
+// import authSlice from './authSlice';
+
+// const store = configureStore({
+//     reducer: {
+//         auth : authSlice,
+
+//         //TODO: add more slices here for posts
+//     }
+// });
+
+
+// export default store;
+
+
+
+// src/store/store.js
+import { configureStore } from "@reduxjs/toolkit";
+import authReducer from "./authSlice";
 
 const store = configureStore({
-    reducer: {
-        auth : authSlice,
-
-        //TODO: add more slices here for posts
-    }
+  reducer: {
+    auth: authReducer,
+  },
 });
-
 
 export default store;
